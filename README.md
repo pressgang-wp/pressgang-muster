@@ -312,6 +312,27 @@ supporting attachments, posts, or terms under reserved `acf:*` keys — owned by
 the run's root Muster, and reused (not re-created) by a later run against the same
 database, so a test setup can regenerate the same fields safely.
 
+Hand-written values work the same way. Select top-level fields by key or by name:
+a name resolves to the key of the field group ACF locates on the object, so a
+common name such as `content` can't land on a same-named sub-field of another
+group, and a name two located groups both declare fails loudly. Relational values
+can be refs — from `save()` or `ref()`, at any depth — and are written as IDs:
+
+```php
+$hero = $this->attachment('home-hero')->key('attachment:home-hero')->fromFile($path)->save();
+
+$this->page()
+    ->key('page:home')
+    ->title('Home')
+    ->slug('home')
+    ->acf([
+        'hero_image' => $hero,
+        'related'    => $this->ref('page:about'),
+        'panels'     => [['heading' => 'Our work', 'image' => $hero]],
+    ])
+    ->save();
+```
+
 ## CLI
 
 ```bash
