@@ -506,6 +506,40 @@ namespace {
         }
     }
 
+    if (!function_exists('acf_get_field_groups')) {
+        /**
+         * Groups from `__muster_acf_field_groups`; a filtered call returns the
+         * groups whose `__located` list contains that exact filter.
+         *
+         * @param array<string, mixed> $filter
+         * @return array<int, array<string, mixed>>
+         */
+        function acf_get_field_groups(array $filter = []): array
+        {
+            $groups = $GLOBALS['__muster_acf_field_groups'] ?? [];
+
+            if ($filter === []) {
+                return $groups;
+            }
+
+            return array_values(array_filter(
+                $groups,
+                static fn (array $group): bool => in_array($filter, $group['__located'] ?? [], true)
+            ));
+        }
+    }
+
+    if (!function_exists('acf_get_fields')) {
+        /**
+         * @param array<string, mixed> $group
+         * @return array<int, array<string, mixed>>
+         */
+        function acf_get_fields(array $group): array
+        {
+            return $group['fields'] ?? [];
+        }
+    }
+
     if (!function_exists('wp_get_nav_menu_object')) {
         function wp_get_nav_menu_object(string|int $menu): object|false
         {
@@ -873,6 +907,7 @@ namespace PressGang\Muster\Tests {
         $GLOBALS['__muster_wp_cli_commands'] = [];
 
         $GLOBALS['__muster_acf_updates'] = [];
+        $GLOBALS['__muster_acf_field_groups'] = [];
 
         $GLOBALS['__muster_wp_menus'] = [];
         $GLOBALS['__muster_wp_menu_items'] = [];
