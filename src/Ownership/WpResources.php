@@ -51,6 +51,7 @@ final class WpResources
             'option' => function_exists('delete_option')
                 ? delete_option($resource->locator())
                 : throw new RuntimeException('delete_option() is required to reset owned options.'),
+            'acf-options' => $this->deleteAcfOptions($resource->locator(), $resource->subtype()),
             'menu' => function_exists('wp_delete_nav_menu')
                 ? wp_delete_nav_menu($resource->id())
                 : throw new RuntimeException('wp_delete_nav_menu() is required to reset owned menus.'),
@@ -99,6 +100,7 @@ final class WpResources
             'option' => function_exists('get_option')
                 ? $this->optionExists($resource->locator())
                 : true,
+            'acf-options' => true,
             'menu' => function_exists('wp_get_nav_menu_object')
                 ? wp_get_nav_menu_object($resource->id()) !== false
                 : true,
@@ -107,6 +109,31 @@ final class WpResources
                 : true,
             default => true,
         };
+    }
+
+    /**
+     * Clear every field ACF locates on an options page.
+     *
+     * See: https://www.advancedcustomfields.com/resources/delete_field/
+     *
+     * @param string $page The options page slug.
+     * @param string $target The ACF target the page stores values against.
+     * @return bool
+     * @throws RuntimeException If ACF is not active.
+     */
+    private function deleteAcfOptions(string $page, string $target): bool
+    {
+        if (!function_exists('acf_get_field_groups') || !function_exists('acf_get_fields') || !function_exists('delete_field')) {
+            throw new RuntimeException('ACF is required to reset owned options page values.');
+        }
+
+        foreach ((array) acf_get_field_groups(['options_page' => $page]) as $group) {
+            foreach ((array) acf_get_fields($group) as $field) {
+                delete_field((string) $field['key'], $target);
+            }
+        }
+
+        return true;
     }
 
     private function optionExists(string $name): bool

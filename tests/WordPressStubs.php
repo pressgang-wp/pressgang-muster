@@ -501,8 +501,37 @@ namespace {
         function update_field(string $selector, mixed $value, int|string $postId = 0): bool
         {
             $GLOBALS['__muster_acf_updates'][] = ['selector' => $selector, 'value' => $value, 'target' => $postId];
+            $GLOBALS['__muster_acf_values'][(string) $postId][$selector] = $value;
 
             return true;
+        }
+    }
+
+    if (!function_exists('get_field')) {
+        function get_field(string $selector, int|string $postId = 0, bool $formatValue = true): mixed
+        {
+            return $GLOBALS['__muster_acf_values'][(string) $postId][$selector] ?? null;
+        }
+    }
+
+    if (!function_exists('delete_field')) {
+        function delete_field(string $selector, int|string $postId = 0): bool
+        {
+            $GLOBALS['__muster_acf_deletes'][] = ['selector' => $selector, 'target' => $postId];
+            unset($GLOBALS['__muster_acf_values'][(string) $postId][$selector]);
+
+            return true;
+        }
+    }
+
+    if (!function_exists('acf_get_options_page')) {
+        /**
+         * @param string $slug
+         * @return array<string, mixed>|false
+         */
+        function acf_get_options_page(string $slug): array|false
+        {
+            return $GLOBALS['__muster_acf_options_pages'][$slug] ?? false;
         }
     }
 
@@ -908,6 +937,9 @@ namespace PressGang\Muster\Tests {
 
         $GLOBALS['__muster_acf_updates'] = [];
         $GLOBALS['__muster_acf_field_groups'] = [];
+        $GLOBALS['__muster_acf_values'] = [];
+        $GLOBALS['__muster_acf_deletes'] = [];
+        $GLOBALS['__muster_acf_options_pages'] = [];
 
         $GLOBALS['__muster_wp_menus'] = [];
         $GLOBALS['__muster_wp_menu_items'] = [];
