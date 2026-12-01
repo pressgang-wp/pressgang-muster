@@ -19,6 +19,21 @@ final class RecordingSiteMuster extends Muster
 }
 
 /**
+ * Test double whose second page is declared only while a global flag is set.
+ */
+final class ShrinkingSiteMuster extends Muster
+{
+    public function run(): void
+    {
+        $this->page()->key('page:kept')->title('Kept')->slug('kept')->save();
+
+        if (!empty($GLOBALS['__muster_seed_extra'])) {
+            $this->page()->key('page:dropped')->title('Dropped')->slug('dropped')->save();
+        }
+    }
+}
+
+/**
  * Test double with independently selectable declaration groups.
  */
 final class GroupedRecordingSiteMuster extends Muster
@@ -41,6 +56,7 @@ final class SeedCommandTest extends TestCase
     {
         reset_wordpress_stub_state();
         $GLOBALS['__muster_seed_calls'] = [];
+        $GLOBALS['__muster_seed_extra'] = false;
     }
 
     public function testRefusesProductionUnconditionally(): void
@@ -97,6 +113,46 @@ final class SeedCommandTest extends TestCase
 
         self::assertCount(1, $GLOBALS['__muster_wp_posts']);
         self::assertSame('selected', reset($GLOBALS['__muster_wp_posts'])['post_name']);
+    }
+
+    public function testPruneDeletesOwnedResourcesNoLongerDeclared(): void
+    {
+        $GLOBALS['__muster_seed_extra'] = true;
+        SeedCommand::handle([ShrinkingSiteMuster::class], []);
+        $GLOBALS['__muster_seed_extra'] = false;
+
+        SeedCommand::handle([ShrinkingSiteMuster::class], ['prune' => true]);
+
+        self::assertContains('  Summary: create=0 update=0 keep=1 prune=1 conflict=0', $GLOBALS['__muster_wp_cli_lines']);
+        self::assertSame(['kept'], array_values(array_column($GLOBALS['__muster_wp_posts'], 'post_name')));
+    }
+
+    public function testStaleResourcesSurviveWithoutPrune(): void
+    {
+        $GLOBALS['__muster_seed_extra'] = true;
+        SeedCommand::handle([ShrinkingSiteMuster::class], []);
+        $GLOBALS['__muster_seed_extra'] = false;
+
+        SeedCommand::handle([ShrinkingSiteMuster::class], []);
+
+        self::assertCount(2, $GLOBALS['__muster_wp_posts']);
+    }
+
+    public function testPruneIsRefusedWithOnly(): void
+    {
+        SeedCommand::handle([GroupedRecordingSiteMuster::class], []);
+
+        try {
+            SeedCommand::handle([GroupedRecordingSiteMuster::class], [
+                'prune' => true,
+                'only' => 'selected',
+            ]);
+            self::fail('Expected --prune --only to be refused.');
+        } catch (\WP_CLI_ExitException $e) {
+            self::assertStringContainsString('--prune requires a complete Muster run', $e->getMessage());
+        }
+
+        self::assertCount(2, $GLOBALS['__muster_wp_posts']);
     }
 
     public function testRunsWithoutFreshByDefault(): void

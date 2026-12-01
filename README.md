@@ -380,6 +380,7 @@ registered with a custom `post_id` are rejected.
 ```bash
 wp capstan seed --seed=1234                 # conventional theme seed
 wp capstan seed --fresh --seed=1234         # reset owned resources, then seed
+wp capstan seed --prune --seed=1234         # seed, then delete owned resources no longer declared
 wp capstan seed --dry-run --format=json     # plan only, machine-readable
 wp capstan muster App\\Muster\\EventMuster --only=events   # low-level: run a named Muster
 ```
@@ -391,13 +392,14 @@ wp capstan muster App\\Muster\\EventMuster --only=events   # low-level: run a na
 | `--dry-run` | Full read-only plan, no application pass. |
 | `--only=<csv>` | Runs only the named declaration groups. |
 | `--fresh` | (`seed` only) Deletes resources owned by that Muster, then runs. |
+| `--prune` | (`seed` only) Runs, then deletes owned resources the run no longer declares, like ending `run()` with `pruneOwned()`. Shown as `prune` in the plan. |
 | `--format=json` | One structured payload of plan/apply operations, no log lines. |
 | `--verbose` | Declared field names and full operation identity — never values. |
 | `--quiet` | Suppresses successful output; errors still surface. |
 
 `wp capstan seed` refuses to run when `wp_get_environment_type()` reports
 `production`. Unknown `--only` names fail loudly rather than doing nothing, as do
-`resetOwned()`, `pruneOwned()`, and ungrouped declarations during a partial run.
+`resetOwned()`, `pruneOwned()`, `--prune`, and ungrouped declarations during a partial run.
 
 Keep `run()` declarative — it executes twice, once to plan and once to apply. Do
 not send mail, call remote APIs, or perform unrelated writes inside it. Builders
