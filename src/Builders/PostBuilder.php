@@ -2,6 +2,7 @@
 
 namespace PressGang\Muster\Builders;
 
+use PressGang\Muster\Acf\AcfRefs;
 use PressGang\Muster\Contracts\PersistableDeclaration;
 use LogicException;
 use RuntimeException;
@@ -188,6 +189,14 @@ final class PostBuilder implements PersistableDeclaration
     }
 
     /**
+     * Set ACF values, written with `update_field()` after the object is saved.
+     *
+     * Select top-level fields by key or by name; a name resolves to the key of
+     * the field group ACF locates on the object, so it can't land on a
+     * same-named field elsewhere. Refs from `save()` or `ref()` may appear
+     * anywhere in a value, including repeater rows, and are written as IDs.
+     * This mutates builder state only and does not write to WordPress.
+     *
      * @param array<string, mixed> $fields
      * @return self
      */
@@ -490,7 +499,7 @@ final class PostBuilder implements PersistableDeclaration
 
         $acf = $this->payload['acf'] ?? [];
         if (is_array($acf) && $acf !== []) {
-            $this->context->acf()->updateFields($acf, 'post', $postId);
+            $this->context->acf()->updateFields(AcfRefs::resolve($acf), 'post', $postId);
         }
     }
 
