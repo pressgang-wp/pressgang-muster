@@ -44,6 +44,8 @@ final class AttachmentBuilder implements PersistableDeclaration
 
     private ?string $alt = null;
 
+    private ?string $caption = null;
+
     private PostRef|LazyRef|int|null $parent = null;
 
     private PostRef|LazyRef|int|null $featuredOn = null;
@@ -118,6 +120,20 @@ final class AttachmentBuilder implements PersistableDeclaration
     }
 
     /**
+     * Set the media item's caption: the attachment's `post_excerpt`, which
+     * `wp_get_attachment_caption()` and Timber's `Image::caption()` read.
+     *
+     * @param string $caption
+     * @return self
+     */
+    public function caption(string $caption): self
+    {
+        $this->caption = $caption;
+
+        return $this;
+    }
+
+    /**
      * Attach the media item to a post (sets the attachment's parent).
      *
      * @param PostRef|LazyRef|int $post
@@ -168,6 +184,7 @@ final class AttachmentBuilder implements PersistableDeclaration
             'source' => $this->sourcePath !== null || $this->placeholder,
             'title' => $this->title !== null,
             'alt' => $this->alt !== null,
+            'caption' => $this->caption !== null,
             'parent' => $this->parent !== null,
             'featured_on' => $this->featuredOn !== null,
         ])));
@@ -233,7 +250,7 @@ final class AttachmentBuilder implements PersistableDeclaration
     /**
      * Determine whether the declaration creates, updates, or keeps the attachment.
      *
-     * Title, alt text, parent, and featured-image payloads are conservatively
+     * Title, alt text, caption, parent, and featured-image payloads are conservatively
      * reported as updates until those writes expose comparable read contracts.
      *
      * @param int|null $attachmentId
@@ -255,6 +272,7 @@ final class AttachmentBuilder implements PersistableDeclaration
             || $this->title !== null
             || $this->parent !== null
             || $this->alt !== null
+            || $this->caption !== null
             || $this->featuredOn !== null)) {
             return OperationAction::Update;
         }
@@ -263,7 +281,7 @@ final class AttachmentBuilder implements PersistableDeclaration
     }
 
     /**
-     * Re-point an owned attachment's slug, title, and parent without
+     * Re-point an owned attachment's slug, title, caption, and parent without
      * replacing its file.
      *
      * @param int $attachmentId
@@ -284,6 +302,10 @@ final class AttachmentBuilder implements PersistableDeclaration
 
         if ($this->title !== null) {
             $attributes['post_title'] = $this->title;
+        }
+
+        if ($this->caption !== null) {
+            $attributes['post_excerpt'] = $this->caption;
         }
 
         if ($this->parent !== null) {
@@ -362,13 +384,19 @@ final class AttachmentBuilder implements PersistableDeclaration
         $file = $this->resolveTargetPath();
         $this->writeSourceFile($file);
 
-        /** @var int|\WP_Error $attachmentId */
-        $attachmentId = wp_insert_attachment([
+        $attributes = [
             'post_title' => $this->title ?? $this->slug,
             'post_name' => $this->slug,
             'post_mime_type' => $this->detectMimeType($file),
             'post_status' => 'inherit',
-        ], $file, $this->parent === null ? 0 : $this->resolvePostId($this->parent), true);
+        ];
+
+        if ($this->caption !== null) {
+            $attributes['post_excerpt'] = $this->caption;
+        }
+
+        /** @var int|\WP_Error $attachmentId */
+        $attachmentId = wp_insert_attachment($attributes, $file, $this->parent === null ? 0 : $this->resolvePostId($this->parent), true);
 
         if (!WpResult::isId($attachmentId)) {
             throw new RuntimeException(sprintf('Failed to save attachment [%s].', $this->slug));

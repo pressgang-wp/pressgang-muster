@@ -33,6 +33,38 @@ final class AttachmentBuilderTest extends TestCase
         self::assertSame('A hero image', $GLOBALS['__muster_wp_meta'][$ref->id()]['_wp_attachment_image_alt']);
     }
 
+    public function testCaptionIsSavedAsExcerpt(): void
+    {
+        $context = new MusterContext(new VictualsFactory());
+
+        $ref = (new AttachmentBuilder($context, 'captioned'))
+            ->placeholder(8, 8)
+            ->caption('A caption with a <a href="/about/">link</a>')
+            ->save();
+
+        self::assertSame('A caption with a <a href="/about/">link</a>', get_post($ref->id())?->post_excerpt);
+    }
+
+    public function testCaptionUpdatesOwnedAttachment(): void
+    {
+        $context = new MusterContext(new VictualsFactory());
+
+        $first = (new AttachmentBuilder($context, 'captioned', 'fixtures'))
+            ->key('captioned')
+            ->placeholder(8, 8)
+            ->caption('Before')
+            ->save();
+
+        $second = (new AttachmentBuilder($context, 'captioned', 'fixtures'))
+            ->key('captioned')
+            ->placeholder(8, 8)
+            ->caption('After')
+            ->save();
+
+        self::assertSame($first->id(), $second->id());
+        self::assertSame('After', get_post($second->id())?->post_excerpt);
+    }
+
     public function testSaveReusesExistingAttachmentBySlug(): void
     {
         $context = new MusterContext(new VictualsFactory());
