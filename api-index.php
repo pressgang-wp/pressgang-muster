@@ -27,7 +27,7 @@ return [
         'Content builders' => [Muster::class, ['content', 'post', 'page', 'term', 'user', 'option', 'menu', 'attachment', 'comment']],
         'References' => [Muster::class, ['ref']],
         'Patterns & recipes' => [Muster::class, ['pattern', 'recipe', 'sequence']],
-        'ACF' => [Muster::class, ['acfFor']],
+        'ACF' => [Muster::class, ['acfFor', 'acfOptions']],
         'Determinism' => [Muster::class, ['epoch', 'at', 'victuals', 'defaultEpoch']],
         'Reset' => [Muster::class, ['truncate', 'resetOwned', 'pruneOwned']],
         'Recipe' => [Recipe::class, ['define', 'named', 'count', 'withThumbnail', 'make', 'create']],
