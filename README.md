@@ -170,7 +170,7 @@ public function run(): void
 - **`Group`** — an explicit callback boundary selected by `--only`; a skipped
   group is never evaluated, so it performs no reads, writes, or random draws.
 - **Builders** — the persistence boundary for posts, pages, terms, users,
-  options, comments, menus, and attachments.
+  options, ACF options pages, comments, menus, and attachments.
 - **`RunReport`** — the ordered `create`/`update`/`keep`/`prune`/`conflict`
   operations for one pass, readable programmatically or as `--format=json`.
 
@@ -332,6 +332,25 @@ $this->page()
     ])
     ->save();
 ```
+
+Site-wide values an ACF options page edits take the same `acf()` shape. `option()`
+can't seed them, because ACF stores each field as several options plus field-key
+references:
+
+```php
+$this->acfOptions('site-options')        // the options page slug
+    ->key('options:site')
+    ->acf([
+        'funding_statement' => 'Funded by …',
+        'partners'          => [['name' => 'Partner', 'logo' => $logo]],
+    ])
+    ->save();
+```
+
+A Muster owns a page's values as one resource: values already on the page need
+`adopt()`, and `resetOwned()` / `pruneOwned()` clear every field ACF locates on
+the page. The theme still registers the options page and its field groups; pages
+registered with a custom `post_id` are rejected.
 
 ## CLI
 

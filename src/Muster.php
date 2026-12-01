@@ -10,6 +10,7 @@ use PressGang\Muster\Clock\FixtureClock;
 use PressGang\Muster\Acf\AcfValueGenerator;
 use PressGang\Muster\Acf\ContextProviders;
 use PressGang\Muster\Acf\ThemeAcf;
+use PressGang\Muster\Builders\AcfOptionsBuilder;
 use PressGang\Muster\Builders\AttachmentBuilder;
 use PressGang\Muster\Builders\CommentBuilder;
 use PressGang\Muster\Builders\MenuBuilder;
@@ -288,6 +289,20 @@ abstract class Muster
         $this->context->scope()->assertDeclarationAllowed('Option builder');
 
         return new OptionBuilder($this->context, $key, static::class);
+    }
+
+    /**
+     * Start a builder for an ACF options page's field values, which requires
+     * `key()` before `save()`.
+     *
+     * @param string $page The options page slug (`menu_slug`).
+     * @return AcfOptionsBuilder
+     */
+    public function acfOptions(string $page): AcfOptionsBuilder
+    {
+        $this->context->scope()->assertDeclarationAllowed('ACF options builder');
+
+        return new AcfOptionsBuilder($this->context, $page, static::class);
     }
 
     /**
