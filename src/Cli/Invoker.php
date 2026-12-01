@@ -216,10 +216,12 @@ final class Invoker
         try {
             $muster = self::makeMuster($musterClass, $context);
             if ($fresh) {
-                // `--fresh --only` intentionally resets the complete ownership
-                // scope before selected groups run. This lifecycle reset is not
-                // equivalent to a resetOwned() declaration inside run().
-                $context->ownership()->reset($musterClass);
+                // `--fresh` resets the whole scenario, including resources
+                // declared by Musters this one calls. `--fresh --only`
+                // intentionally resets it before the selected groups run. This
+                // lifecycle reset is not equivalent to a resetOwned() declaration
+                // inside run().
+                $context->ownership()->reset($muster::scenario());
             }
             $muster->run();
             $context->scope()->assertOnlyGroupsResolved();

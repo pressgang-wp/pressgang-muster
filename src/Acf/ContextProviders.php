@@ -27,7 +27,7 @@ final class ContextProviders
      * reuses the same stubs rather than multiplying them.
      *
      * @param MusterContext $context
-     * @param string $ownershipScope Concrete Muster class that owns created support objects.
+     * @param string $ownershipScope The scenario that owns created support objects.
      * @param string $prefix Slug prefix for created stub objects.
      * @return array{
      *     attachment: callable(string): int,
@@ -50,7 +50,7 @@ final class ContextProviders
      * Upsert the deterministic placeholder attachment for one media field.
      *
      * @param MusterContext $context
-     * @param string $scope Owning Muster class.
+     * @param string $scope Owning scenario.
      * @param string $prefix Slug prefix for created stubs.
      * @param string $name Field-derived name for the stub.
      * @return int Attachment ID.
@@ -79,7 +79,7 @@ final class ContextProviders
      * Upsert the stub post used by relational fields.
      *
      * @param MusterContext $context
-     * @param string $scope Owning Muster class.
+     * @param string $scope Owning scenario.
      * @param string $prefix Slug prefix for created stubs.
      * @param array<int, string> $postTypes Allowed post types; the first wins.
      * @return int Post ID.
@@ -121,7 +121,7 @@ final class ContextProviders
      * Upsert the stub term used by taxonomy fields.
      *
      * @param MusterContext $context
-     * @param string $scope Owning Muster class.
+     * @param string $scope Owning scenario.
      * @param string $prefix Slug prefix for created stubs.
      * @param string $taxonomy Target taxonomy.
      * @return int Term ID.

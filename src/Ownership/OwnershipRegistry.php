@@ -10,7 +10,7 @@ use PressGang\Muster\Results\OperationAction;
 /**
  * Persists Muster logical ownership in one non-autoloaded WordPress option.
  *
- * Registry entries map a Muster class + logical key to the current WordPress
+ * Registry entries map a scenario + logical key to the current WordPress
  * resource ID and locator. WordPress remains the source of truth for resource
  * data; the registry only records identity and ownership needed for collision
  * detection, locator changes, reset, and pruning.

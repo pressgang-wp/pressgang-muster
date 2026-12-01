@@ -281,7 +281,7 @@ final class PostBuilder implements PersistableDeclaration
     /**
      * @return PostRef
      *
-     * Managed identity is `Muster class + logical key`; the WordPress locator is
+     * Managed identity is `scenario + logical key`; the WordPress locator is
      * `post_type + post_name` (slug). Unowned locator matches require `adopt()`.
      * Lookup is performed with `get_posts()` using `name`, `post_type`, and `post_status=any`.
      * Existing records are updated via `wp_update_post()`; missing records are inserted via

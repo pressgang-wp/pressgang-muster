@@ -144,7 +144,7 @@ final class UserBuilder implements PersistableDeclaration
     /**
      * Persist the user to WordPress via idempotent upsert.
      *
-     * Managed identity is `Muster class + logical key`; the immutable WordPress
+     * Managed identity is `scenario + logical key`; the immutable WordPress
      * locator is `user_login`. Unowned locator matches require `adopt()`.
      * Existing users are updated via `wp_update_user()`, missing users are inserted
      * with `wp_insert_user()` and require `password()`. User meta is applied

@@ -221,7 +221,7 @@ final class MusterContext
     /**
      * Access the ownership registry for keyed Muster resources.
      *
-     * The registry is scoped by concrete Muster class at the builder and
+     * The registry is scoped by the run's scenario at the builder and
      * orchestration layers; this context owns only its WordPress persistence.
      *
      * @return OwnershipRegistry
