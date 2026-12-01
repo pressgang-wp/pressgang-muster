@@ -68,9 +68,10 @@ final class Invoker
      * @param string $musterClass
      * @param array<string, mixed> $assocArgs
      * @param bool $fresh Reset owned resources before each pass.
+     * @param bool $prune Delete owned resources the pass did not declare.
      * @return array{plan: RunReport, apply: RunReport|null, error: \Throwable|null}
      */
-    public static function reconcile(string $musterClass, array $assocArgs, bool $fresh = false): array
+    public static function reconcile(string $musterClass, array $assocArgs, bool $fresh = false, bool $prune = false): array
     {
         try {
             $clock = self::clockFromFlags($assocArgs, $musterClass);
@@ -79,12 +80,12 @@ final class Invoker
             return self::failedPlan($musterClass, $assocArgs, $error);
         }
 
-        $error = self::runPass($musterClass, $planContext, $fresh);
+        $error = self::runPass($musterClass, $planContext, $fresh, $prune);
         $applyReport = null;
 
         if ($error === null && !isset($assocArgs['dry-run']) && !$planContext->report()->hasConflicts()) {
             $applyContext = self::contextFromFlags($assocArgs, false, $clock);
-            $error = self::runPass($musterClass, $applyContext, $fresh);
+            $error = self::runPass($musterClass, $applyContext, $fresh, $prune);
             $applyReport = $applyContext->report();
         }
 
@@ -209,11 +210,16 @@ final class Invoker
      * @param string $musterClass
      * @param MusterContext $context
      * @param bool $fresh
+     * @param bool $prune
      * @return \Throwable|null
      */
-    private static function runPass(string $musterClass, MusterContext $context, bool $fresh): ?\Throwable
+    private static function runPass(string $musterClass, MusterContext $context, bool $fresh, bool $prune = false): ?\Throwable
     {
         try {
+            if ($prune) {
+                $context->scope()->assertCompleteRun('--prune');
+            }
+
             $muster = self::makeMuster($musterClass, $context);
             if ($fresh) {
                 // `--fresh` resets the whole scenario, including resources
@@ -225,6 +231,12 @@ final class Invoker
             }
             $muster->run();
             $context->scope()->assertOnlyGroupsResolved();
+
+            if ($prune) {
+                // After the run, so every key the scenario still declares,
+                // including those of called Musters, counts as touched.
+                $context->ownership()->prune($muster::scenario());
+            }
 
             return null;
         } catch (\Throwable $error) {

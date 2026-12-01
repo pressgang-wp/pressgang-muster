@@ -15,10 +15,13 @@ namespace PressGang\Muster\Cli;
  * and that refusal is not flag-overridable by design.
  *
  * Usage:
- * `wp capstan seed [<muster-class>] [--fresh] [--seed=<int>] [--epoch=<datetime>] [--dry-run] [--only=<csv>] [--format=json] [--verbose|--quiet]`
+ * `wp capstan seed [<muster-class>] [--fresh] [--prune] [--seed=<int>] [--epoch=<datetime>] [--dry-run] [--only=<csv>] [--format=json] [--verbose|--quiet]`
  *
  * - `--fresh` deletes only resources recorded as owned by the selected Muster
  *   before seeding.
+ * - `--prune` deletes owned resources the run no longer declares, after
+ *   seeding, as if the Muster ended with `pruneOwned()`. It needs a complete
+ *   run, so it is refused with `--only`.
  * - Every invocation plans first; `--dry-run` skips the application pass.
  * - `--epoch` pins relative fixture dates independently of the random seed.
  * - `--only` selects named declaration groups.
@@ -53,7 +56,12 @@ final class SeedCommand
 
         $musterClass = (string) ($args[0] ?? self::defaultMusterClass());
 
-        $result = Invoker::reconcile($musterClass, $assocArgs, isset($assocArgs['fresh']));
+        $result = Invoker::reconcile(
+            $musterClass,
+            $assocArgs,
+            fresh: isset($assocArgs['fresh']),
+            prune: isset($assocArgs['prune']),
+        );
         Invoker::emitReconciliation($musterClass, $result, $assocArgs);
         Invoker::finish('Seed', $result, $assocArgs);
     }
