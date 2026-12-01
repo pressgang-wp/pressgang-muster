@@ -17,7 +17,7 @@ testing utilities all have executable coverage.
 - **CommentBuilder** — comments and threaded replies with deterministic native locators
 - **Patterns** — batch factory runner with `count()`, per-pattern `seed()`, iteration index
 - **Victuals** — seeded Faker wrapper (en_GB) with WordPress-friendly helpers
-- **CLI** — conventional `wp capstan seed`, low-level `wp capstan muster`, production guard, owned `--fresh`, read-only planning, JSON reports, seed and declaration-group filters
+- **CLI** — conventional `wp capstan seed`, low-level `wp capstan muster`, production guard, owned `--fresh` and `--prune`, read-only planning, JSON reports, seed and declaration-group filters
 - **ACF adapter interface** — pluggable ACF integration (NullAcfAdapter ships)
 - **Persistence contract** — merge-upsert semantics: only explicitly supplied fields are written, omitted fields are preserved
 - **Ownership contract** — required logical keys, explicit adoption, collision detection, and owned-only reset/prune
