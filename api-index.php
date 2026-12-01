@@ -23,7 +23,7 @@ return [
         'Own only what you seed: ownership registry scopes teardown',
     ],
     'groups' => [
-        'Orchestration' => [Muster::class, ['run', 'assemble', 'group', 'call']],
+        'Orchestration' => [Muster::class, ['run', 'assemble', 'group', 'call', 'scenario']],
         'Content builders' => [Muster::class, ['content', 'post', 'page', 'term', 'user', 'option', 'menu', 'attachment', 'comment']],
         'References' => [Muster::class, ['ref']],
         'Patterns & recipes' => [Muster::class, ['pattern', 'recipe', 'sequence']],

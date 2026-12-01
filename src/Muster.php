@@ -44,6 +44,38 @@ abstract class Muster
     }
 
     /**
+     * Name the ownership scenario this Muster's seed belongs to.
+     *
+     * Every resource a run declares is owned by its scenario, under its logical
+     * key: Musters reached through `call()` share the root's scenario, so a seed
+     * can be split across classes, reorganised or renamed without orphaning what
+     * it owns, `ref()` needs no class, and `resetOwned()` / `--fresh` cover the
+     * whole seed. Only the root Muster's scenario applies. Override it with a
+     * stable name (`'site'`, a theme slug) to decouple ownership from class
+     * names; the default keeps a standalone Muster, such as a test scenario,
+     * isolated under its own class name.
+     *
+     * @return string
+     */
+    public static function scenario(): string
+    {
+        return static::class;
+    }
+
+    /**
+     * The ownership scope for every declaration in this run: the root Muster's scenario.
+     *
+     * @return string
+     */
+    protected function ownershipScope(): string
+    {
+        /** @var class-string<Muster> $root */
+        $root = $this->context->callGraph()->rootOr(static::class);
+
+        return $root::scenario();
+    }
+
+    /**
      * Define the scenario's default fixture epoch.
      *
      * Override this for repeatable date generation without a CLI flag. An
@@ -159,11 +191,14 @@ abstract class Muster
     /**
      * Create a save-time reference to a stable logical resource key.
      *
-     * Pass another Muster class as the scope for an explicit cross-scenario
-     * relationship. Constructing the ref performs no WordPress reads or writes.
+     * Keys resolve within this run's scenario (see {@see scenario()}), so any
+     * Muster reached through `call()` can reference another's resources by key
+     * alone. Pass another scenario's name, or its root Muster class, for an
+     * explicit cross-scenario relationship. Constructing the ref performs no
+     * WordPress reads or writes.
      *
      * @param string $key
-     * @param class-string<Muster>|null $scope
+     * @param string|class-string<Muster>|null $scope
      * @return LazyRef
      */
     public function ref(string $key, ?string $scope = null): LazyRef
@@ -172,11 +207,14 @@ abstract class Muster
         if ($key === '') {
             throw new LogicException('Muster reference key must not be empty.');
         }
-        if ($scope !== null && !is_subclass_of($scope, self::class)) {
-            throw new LogicException(sprintf('Muster reference scope [%s] must extend %s.', $scope, self::class));
+        if ($scope !== null && trim($scope) === '') {
+            throw new LogicException('Muster reference scope must not be empty.');
+        }
+        if ($scope !== null && is_subclass_of($scope, self::class)) {
+            $scope = $scope::scenario();
         }
 
-        return new LazyRef($this->context, $scope ?? static::class, $key);
+        return new LazyRef($this->context, $scope ?? $this->ownershipScope(), $key);
     }
 
     /**
@@ -191,7 +229,7 @@ abstract class Muster
     {
         $this->context->scope()->assertDeclarationAllowed('Post builder');
 
-        return new PostBuilder($this->context, $postType, ownershipScope: static::class);
+        return new PostBuilder($this->context, $postType, ownershipScope: $this->ownershipScope());
     }
 
     /**
@@ -262,7 +300,7 @@ abstract class Muster
     {
         $this->context->scope()->assertDeclarationAllowed('Term builder');
 
-        return new TermBuilder($this->context, $taxonomy, $name, static::class);
+        return new TermBuilder($this->context, $taxonomy, $name, $this->ownershipScope());
     }
 
     /**
@@ -275,7 +313,7 @@ abstract class Muster
     {
         $this->context->scope()->assertDeclarationAllowed('User builder');
 
-        return new UserBuilder($this->context, $login, static::class);
+        return new UserBuilder($this->context, $login, $this->ownershipScope());
     }
 
     /**
@@ -288,7 +326,7 @@ abstract class Muster
     {
         $this->context->scope()->assertDeclarationAllowed('Option builder');
 
-        return new OptionBuilder($this->context, $key, static::class);
+        return new OptionBuilder($this->context, $key, $this->ownershipScope());
     }
 
     /**
@@ -302,7 +340,7 @@ abstract class Muster
     {
         $this->context->scope()->assertDeclarationAllowed('ACF options builder');
 
-        return new AcfOptionsBuilder($this->context, $page, static::class);
+        return new AcfOptionsBuilder($this->context, $page, $this->ownershipScope());
     }
 
     /**
@@ -315,7 +353,7 @@ abstract class Muster
     {
         $this->context->scope()->assertDeclarationAllowed('Menu builder');
 
-        return new MenuBuilder($this->context, $name, static::class);
+        return new MenuBuilder($this->context, $name, $this->ownershipScope());
     }
 
     /**
@@ -328,7 +366,7 @@ abstract class Muster
     {
         $this->context->scope()->assertDeclarationAllowed('Attachment builder');
 
-        return new AttachmentBuilder($this->context, $slug, static::class);
+        return new AttachmentBuilder($this->context, $slug, $this->ownershipScope());
     }
 
     /**
@@ -341,7 +379,7 @@ abstract class Muster
     {
         $this->context->scope()->assertDeclarationAllowed('Comment builder');
 
-        return new CommentBuilder($this->context, $post, static::class);
+        return new CommentBuilder($this->context, $post, $this->ownershipScope());
     }
 
     /**
@@ -357,7 +395,7 @@ abstract class Muster
     }
 
     /**
-     * Permanently delete every resource owned by this concrete Muster.
+     * Permanently delete every resource owned by this run's scenario.
      *
      * Unlike `truncate()`, this never selects resources merely because they
      * share a post type or taxonomy. As a declaration, it is rejected during
@@ -369,7 +407,7 @@ abstract class Muster
     {
         $this->context->scope()->assertCompleteRun('resetOwned()');
 
-        return $this->context->ownership()->reset(static::class);
+        return $this->context->ownership()->reset($this->ownershipScope());
     }
 
     /**
@@ -386,7 +424,7 @@ abstract class Muster
     {
         $this->context->scope()->assertCompleteRun('pruneOwned()');
 
-        return $this->context->ownership()->prune(static::class, $keepKeys);
+        return $this->context->ownership()->prune($this->ownershipScope(), $keepKeys);
     }
 
     /**
@@ -411,13 +449,11 @@ abstract class Muster
         $this->context->scope()->assertDeclarationAllowed('ACF fixture generation');
 
         // ACF support resources (placeholder attachments, stub posts/terms) are
-        // shared across a run: the same field group can target many post types
-        // and templates, so several chained Musters would each try to own the
-        // one placeholder. Attribute them to the run's root scenario so they are
-        // created once and reused. Standalone, the root IS this Muster.
+        // owned by the run's scenario like everything else, so several chained
+        // Musters reuse one placeholder rather than each creating their own.
         $generator = new AcfValueGenerator(
             $this->victuals(),
-            ContextProviders::wire($this->context, $this->context->callGraph()->rootOr(static::class))
+            ContextProviders::wire($this->context, $this->ownershipScope())
         );
 
         return ThemeAcf::valuesFor($target, $generator, $variant);

@@ -9,8 +9,8 @@ use PressGang\Muster\Results\OperationAction;
 /**
  * Adds explicit logical identity and adoption intent to a resource builder.
  *
- * Builders created through Muster receive the concrete Muster class as their
- * ownership scope and must declare a logical key before saving. Low-level
+ * Builders created through Muster receive the run's scenario (see
+ * {@see \PressGang\Muster\Muster::scenario()}) as their ownership scope and must declare a logical key before saving. Low-level
  * builders without a scope remain available for focused adapter and unit use.
  */
 trait HasOwnership

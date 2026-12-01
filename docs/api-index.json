@@ -1,7 +1,7 @@
 {
     "package": "pressgang-wp/muster",
     "version": "0.2.0",
-    "generated_at": "2026-12-01T12:38:22Z",
+    "generated_at": "2026-12-01T13:17:11Z",
     "entrypoint": "PressGang\\Muster\\Muster",
     "principles": [
         "WordPress-native: builders write through wp_insert_* \u2014 no ORM, no models",
@@ -45,6 +45,15 @@
             "reads_globals": false,
             "wp_docs": [],
             "notes": "Run dependent Muster classes in the declared order using this context."
+        },
+        {
+            "name": "scenario",
+            "signature": "scenario(): string",
+            "group": "Orchestration",
+            "sets_args": [],
+            "reads_globals": false,
+            "wp_docs": [],
+            "notes": "Name the ownership scenario this Muster's seed belongs to."
         },
         {
             "name": "content",
@@ -233,7 +242,7 @@
             "sets_args": [],
             "reads_globals": false,
             "wp_docs": [],
-            "notes": "Permanently delete every resource owned by this concrete Muster."
+            "notes": "Permanently delete every resource owned by this run's scenario."
         },
         {
             "name": "pruneOwned",

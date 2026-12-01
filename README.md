@@ -200,8 +200,8 @@ through `victuals()->raw()` sit outside this contract.
 
 ## Persistence and ownership
 
-Every builder created through a Muster requires a `key()` — the Muster class plus
-that key form stable fixture identity, so slugs stay free to change. Pattern rows
+Every builder created through a Muster requires a `key()` — the run's **scenario**
+plus that key form stable fixture identity, so slugs stay free to change. Pattern rows
 self-key from the pattern name and one-based index, so a `pattern()` recipe needs
 no explicit key.
 
@@ -217,7 +217,7 @@ A natural-key match Muster doesn't own is a **conflict**, not a silent takeover:
 // Deliberately claim an existing unowned page, once.
 $this->page()->key('page:about')->adopt()->title('About us')->slug('about-us')->save();
 
-$this->resetOwned();              // delete only what this Muster owns
+$this->resetOwned();              // delete only what this scenario owns
 $this->pruneOwned();              // delete owned resources not touched this run
 $this->pruneOwned(['page:seasonal']); // ...but keep this one
 ```
@@ -288,8 +288,31 @@ $this->page()->key('page:about')->title('About')->slug('about')->save();
 $menu->save();                        // resolves page:about now
 ```
 
-`call()` shares one clock, random source, registry, groups, and report. Recursive
-graphs and duplicate calls fail loudly.
+`call()` shares one clock, random source, registry, groups, report, and
+**ownership scenario**: everything a called Muster declares is owned by the root's
+`scenario()`, so `ref('page:about')` works across called Musters by key alone, a
+seed can be split into one Muster per area and reorganised freely, and
+`resetOwned()` or `--fresh` rolls back the whole seed. `scenario()` defaults to the
+root's class name; override it with a stable name to decouple ownership from class
+names, or to let each child also run on its own:
+
+```php
+final class SiteMuster extends Muster
+{
+    public static function scenario(): string
+    {
+        return 'site';
+    }
+
+    public function run(): void
+    {
+        $this->call(PagesMuster::class, MenusMuster::class);   // both own into 'site'
+    }
+}
+```
+
+Recursive graphs and duplicate calls fail loudly. ([ADR 0011](docs/adr/0011-scenario-scoped-ownership.md)
+records why ownership is per scenario.)
 
 ## ACF-derived fixtures
 

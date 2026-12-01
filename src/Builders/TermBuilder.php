@@ -195,7 +195,7 @@ final class TermBuilder implements PersistableDeclaration
     /**
      * Persist the term to WordPress via idempotent upsert.
      *
-     * Managed identity is `Muster class + logical key`; the WordPress locator is
+     * Managed identity is `scenario + logical key`; the WordPress locator is
      * `taxonomy + slug`. Unowned locator matches require `adopt()`.
      * Existing terms are updated using `wp_update_term()`, missing terms are inserted
      * via `wp_insert_term()`. Term meta is applied with `update_term_meta()`; ACF

@@ -186,14 +186,17 @@ implicit HTTP requests or dependence on a third-party placeholder service.
   - Infer defaults from globals.
   - Mutate unrelated state.
 
-Lazy refs use `Muster class + logical key` and resolve through the ownership
-registry. On the first run, a target declaration must be saved before its
-consumer is saved. Cross-Muster refs must name the target Muster scope.
+Ownership is scoped to the run's **scenario** (ADR 0011): Musters reached through
+`call()` share the root Muster's `scenario()`, which defaults to its class name.
+Lazy refs use `scenario + logical key` and resolve through the ownership
+registry, so refs between called Musters need only the key. On the first run, a
+target declaration must be saved before its consumer is saved. Cross-scenario
+refs must name the target scenario (or its root Muster class).
 
 ### Idempotency
 
 Every builder must have a clear identity rule:
-- Public Muster builders: concrete Muster class + explicit logical `key()`
+- Public Muster builders: scenario + explicit logical `key()`
 - Posts: WordPress locator `post_type + post_name` (slug)
 - Terms: WordPress locator `taxonomy + slug`
 - Users: WordPress locator `user_login`
@@ -202,7 +205,7 @@ Every builder must have a clear identity rule:
 
 Logical keys are stable fixture identity; WordPress locators may be mutable.
 Existing unowned locator matches require explicit `adopt()` and resources owned
-by another Muster/key must never be stolen.
+by another scenario/key must never be stolen.
 
 Running the same Muster twice must not create duplicates.
 New users require an explicit `password()` for creation. It must not be
