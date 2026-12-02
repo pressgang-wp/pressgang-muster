@@ -119,6 +119,20 @@ final class PostBuilder implements PersistableDeclaration
     }
 
     /**
+     * Set the post's `menu_order`: the order editors set under Page
+     * Attributes, which page listings and `wp_list_pages()` sort by.
+     *
+     * @param int $order
+     * @return self
+     */
+    public function menuOrder(int $order): self
+    {
+        $this->payload['menu_order'] = $order;
+
+        return $this;
+    }
+
+    /**
      * @param string|int|UserRef|LazyRef $user
      * @return self
      */
@@ -212,8 +226,8 @@ final class PostBuilder implements PersistableDeclaration
      *
      * The vocabulary is WordPress's own — the same keys `wp_insert_post()`
      * accepts (`post_title`, `post_name`, `post_status`, `post_content`,
-     * `post_excerpt`, `post_date`, `post_parent`, `post_author`, `page_template`,
-     * `meta_input`, `tax_input`) — so there is no second vocabulary to learn. The
+     * `post_excerpt`, `post_date`, `post_parent`, `post_author`, `menu_order`,
+     * `page_template`, `meta_input`, `tax_input`) — so there is no second vocabulary to learn. The
      * only additions are the two things WordPress has no key for: `acf` (an
      * `update_field()`-shaped map) and Muster's logical `key`/`adopt` identity.
      *
@@ -247,6 +261,7 @@ final class PostBuilder implements PersistableDeclaration
                 'post_date' => $this->date((string) $value),
                 'post_parent' => $this->parent($value),
                 'post_author' => $this->author($value),
+                'menu_order' => $this->menuOrder((int) $value),
                 'page_template' => $this->template((string) $value),
                 'meta_input' => $this->meta((array) $value),
                 'tax_input' => $this->fillTaxonomies((array) $value),
@@ -256,7 +271,7 @@ final class PostBuilder implements PersistableDeclaration
                 default => throw new LogicException(sprintf(
                     'fill(): unrecognised key [%s]. Accepts wp_insert_post() fields '
                     . '(post_title, post_name, post_status, post_content, post_excerpt, post_date, '
-                    . 'post_parent, post_author, page_template, meta_input, tax_input) plus acf, key, adopt.',
+                    . 'post_parent, post_author, menu_order, page_template, meta_input, tax_input) plus acf, key, adopt.',
                     $field,
                 )),
             };
@@ -396,6 +411,10 @@ final class PostBuilder implements PersistableDeclaration
 
         if (array_key_exists('post_parent', $this->payload)) {
             $attributes['post_parent'] = $this->resolveParentId($this->payload['post_parent']);
+        }
+
+        if (array_key_exists('menu_order', $this->payload)) {
+            $attributes['menu_order'] = (int) $this->payload['menu_order'];
         }
 
         $author = $this->resolveAuthorId($this->payload['post_author'] ?? null);

@@ -71,6 +71,7 @@ namespace {
                 'post_date' => (string) ($attrs['post_date'] ?? ''),
                 'post_parent' => (int) ($attrs['post_parent'] ?? 0),
                 'post_author' => (int) ($attrs['post_author'] ?? 0),
+                'menu_order' => (int) ($attrs['menu_order'] ?? 0),
             ];
 
             $key = $row['post_type'] . '::' . $row['post_name'];
