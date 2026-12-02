@@ -62,6 +62,35 @@ final class PostBuilderTest extends TestCase
         self::assertSame('publish', $stored['post_status']);
     }
 
+    public function testMenuOrderIsSavedAndUpdated(): void
+    {
+        $context = new MusterContext(new VictualsFactory());
+
+        (new PostBuilder($context, 'page'))->title('Second')->slug('second')->menuOrder(2)->save();
+        self::assertSame(2, $GLOBALS['__muster_wp_posts']['page::second']['menu_order']);
+
+        (new PostBuilder($context, 'page'))->slug('second')->menuOrder(5)->save();
+        self::assertSame(5, $GLOBALS['__muster_wp_posts']['page::second']['menu_order']);
+    }
+
+    public function testUnchangedMenuOrderKeepsAnOwnedPost(): void
+    {
+        $context = new MusterContext(new VictualsFactory());
+        $declare = fn (int $order) => (new PostBuilder($context, 'page', ownershipScope: 'fixtures'))
+            ->key('page:ordered')
+            ->title('Ordered')
+            ->slug('ordered')
+            ->menuOrder($order)
+            ->save();
+
+        $declare(3);
+        $declare(3);
+        self::assertSame(1, $context->report()->summary()['keep']);
+
+        $declare(4);
+        self::assertSame(1, $context->report()->summary()['update']);
+    }
+
     public function testUpdatePreservesFieldsThatWereNotSupplied(): void
     {
         $context = new MusterContext(new VictualsFactory());
@@ -200,12 +229,14 @@ final class PostBuilderTest extends TestCase
             'post_excerpt'  => 'Summary',
             'post_author'   => 3,
             'post_parent'   => 2,
+            'menu_order'    => 7,
             'page_template' => 'templates/custom.php',
             'tax_input'     => ['category' => ['featured']],
             'acf'           => ['field_key' => 'field_value'],
         ])->save();
 
         self::assertSame('Summary', $GLOBALS['__muster_wp_posts']['event::extended']['post_excerpt']);
+        self::assertSame(7, $GLOBALS['__muster_wp_posts']['event::extended']['menu_order']);
         self::assertSame(3, $GLOBALS['__muster_wp_posts']['event::extended']['post_author']);
         self::assertSame(2, $GLOBALS['__muster_wp_posts']['event::extended']['post_parent']);
         self::assertSame('templates/custom.php', $GLOBALS['__muster_wp_meta'][1]['_wp_page_template']);
